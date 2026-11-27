@@ -1,0 +1,23 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Database SQLite lokal (dibuat otomatis oleh setup_lab.py)
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# Log files
+logs/*.log
+logs/*.json
+logs/mini_repeater.log
+logs/platform.log
+logs/target.log
+
+# OS & Editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
