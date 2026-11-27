@@ -26,7 +26,9 @@ if [ "${1:-}" != "--no-proxy" ]; then
     python3 tools/mini_repeater/mini_repeater.py > logs/mini_repeater.log 2>&1 &
     PIDS="$PIDS $!"
   else
-    echo "[!] DISPLAY kosong: Mini Repeater tidak dijalankan. Jalankan manual di desktop."
+    echo "[*] DISPLAY kosong: Mini Repeater berjalan dalam mode Web Console & Headless (:8081)."
+    python3 tools/mini_repeater/mini_repeater.py --headless > logs/mini_repeater.log 2>&1 &
+    PIDS="$PIDS $!"
   fi
 fi
 

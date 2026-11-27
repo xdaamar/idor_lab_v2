@@ -163,19 +163,17 @@ def launch_services():
     )
     processes.append(p_platform)
 
-    # Jalankan Mini Repeater jika GUI tersedia dan tidak memakai parameter --no-proxy
+    # Jalankan Mini Repeater (GUI atau Web Console) jika tidak memakai parameter --no-proxy
     if "--no-proxy" not in sys.argv:
+        repeater_log = open(os.path.join(ROOT_DIR, "logs", "mini_repeater.log"), "w", encoding="utf-8")
         if os.environ.get("DISPLAY") or sys.platform in ("win32", "darwin"):
-            print("[*] Menjalankan Mini Repeater GUI (:8081)...")
-            repeater_log = open(os.path.join(ROOT_DIR, "logs", "mini_repeater.log"), "w", encoding="utf-8")
-            p_repeater = subprocess.Popen(
-                [sys.executable, os.path.join(ROOT_DIR, "tools", "mini_repeater", "mini_repeater.py")],
-                stdout=repeater_log, stderr=repeater_log
-            )
-            processes.append(p_repeater)
+            print("[*] Menjalankan Mini Repeater GUI Desktop (:8081)...")
+            cmd = [sys.executable, os.path.join(ROOT_DIR, "tools", "mini_repeater", "mini_repeater.py")]
         else:
-            print("[i] Sesi headless/tanpa desktop (DISPLAY kosong). Mini Repeater GUI tidak dijalankan.")
-            print("    Peserta dapat menjalankan Mini Repeater secara mandiri di komputer masing-masing.")
+            print("[*] Menjalankan Mini Repeater Web Console & Headless (:8081)...")
+            cmd = [sys.executable, os.path.join(ROOT_DIR, "tools", "mini_repeater", "mini_repeater.py"), "--headless"]
+        p_repeater = subprocess.Popen(cmd, stdout=repeater_log, stderr=repeater_log)
+        processes.append(p_repeater)
 
     time.sleep(1.5)
 
