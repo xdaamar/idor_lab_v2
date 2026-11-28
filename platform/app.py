@@ -18,7 +18,7 @@ import math
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from functools import wraps
 from zoneinfo import ZoneInfo
 
@@ -36,7 +36,13 @@ from materi import MATERI_HTML  # noqa: E402
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("LAB_SECRET", "portal_idor_v2_kelas_smk_2026")
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+app.config.update(
+    SESSION_COOKIE_NAME="idor_portal_session",
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=False,
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+)
 
 WIB = ZoneInfo("Asia/Jakarta")
 TARGET_PORT = os.environ.get("TARGET_PORT", "9000")
@@ -61,28 +67,28 @@ LABS = {
                "Tidak perlu password siapa pun — cukup ubah angka di path."]),
     "LAB2": dict(
         no="02", title="Ulasan + IDOR Dasar", mode="Praktik mandiri",
-        topic="Query parameter & profil", difficulty="Mudah", base=200,
-        target="/akun?user_id=&lt;id&gt;",
-        brief="Halaman akun mengambil data profil berdasarkan parameter identitas di URL. "
-              "Server tidak memeriksa apakah akun yang diminta memang milikmu.",
-        steps=["Buka halaman Akun setelah login.",
-               "Perhatikan parameter identitas pada URL dan data apa saja yang ditampilkan.",
-               "Ubah nilai parameter itu secara sistematis, lalu bandingkan respons.",
-               "Cari profil yang memuat catatan internal berisi flag."],
-        hints=["Enumerasi berarti mencoba ID berurutan — bukan menebak password.",
-               "Flag ada di catatan internal salah satu pembeli, bukan di akun admin."]),
+        topic="Query parameter & profil", difficulty="Menengah", base=200,
+        target="/akun?user_id=...",
+        brief="Aplikasi toko online menampilkan identitas pelanggan berdasarkan parameter pada URL. "
+              "Namun beberapa entitas akun memiliki catatan penyesuaian dan jebakan pengalihan. "
+              "Telusuri dan temukan profil yang meninggalkan catatan audit tersembunyi.",
+        steps=["Buka halaman Akun setelah login dan perhatikan bagaimana URL mereferensikan profil pengguna.",
+               "Analisis struktur parameter identitas yang dikirimkan ke server.",
+               "Eksplorasi referensi entitas pengguna lain dan cermati respons yang muncul (waspadai akun pengalih/jebakan).",
+               "Temukan profil pelanggan yang menyimpan catatan audit internal penting."],
+        hints=["ID pada sistem ini berupa penomoran berurutan kecil. Jangan terpaku pada asumsi bahwa data sensitif selalu ada di akun admin; sering kali celah data justru tercecer pada akun pelanggan biasa yang memiliki catatan khusus."]),
     "LAB3": dict(
         no="03", title="Manipulasi Request API", mode="Praktik mandiri",
         topic="Header trust & API", difficulty="Menengah", base=300,
-        target="GET /api/v1/orders + header identitas",
-        brief="API NusaMart menerima identitas pengguna dari header yang dikirim frontend. "
-              "Tanpa header, request ditolak. Dengan nilai yang tepat, data siapa pun terbuka.",
-        steps=["Tangkap request halaman Pesanan di Mini Repeater, lalu kirim ke Repeater.",
-               "Ubah path menjadi endpoint API pesanan (GET /api/v1/orders).",
-               "Amati header identitas yang dikirim frontend, lalu ubah nilainya.",
-               "Cari pesanan yang punya <code>gift_note</code> berisi flag."],
-        hints=["Tanpa header identitas, API menolak request.",
-               "Server tidak boleh mempercayai identitas yang dikirim klien."]),
+        target="Endpoint API Transaksi (/api/v1/...)",
+        brief="NusaMart menggunakan komunikasi backend API untuk memuat riwayat transaksi. "
+              "Terdapat kelemahan arsitektur di mana backend tidak mengambil kepemilikan dari sesi server, "
+              "melainkan mempercayai header HTTP kustom dari klien. Temukan endpoint dan header yang dipercayai oleh backend.",
+        steps=["Gunakan Mini Repeater untuk menganalisis lalu lintas jaringan saat membuka menu Pesanan di NusaMart.",
+               "Temukan pemanggilan endpoint API backend yang menyajikan daftar pesanan berformat JSON.",
+               "Kirim request tersebut ke Repeater, lalu amati syarat header apa yang diminta oleh server.",
+               "Uji berbagai variasi identitas hingga menemukan transaksi khusus yang memiliki catatan pengiriman VIP."],
+        hints=["Backend API ini membutuhkan header kustom klien untuk menentukan data siapa yang disajikan. Periksa respons error yang muncul ketika header tidak lengkap, dan gunakan konvensi header HTTP (umumnya diawali 'X-...') untuk mengarahkan ke akun pemilik transaksi VIP."]),
     "LAB4": dict(
         no="04", title="Rantai Logika: Nested Object", mode="Praktik mandiri",
         topic="Body JSON & bulk", difficulty="Sulit", base=500,

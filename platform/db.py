@@ -31,14 +31,19 @@ if _conn is not None:
     BACKEND = "mysql"
 
 
+_local = threading.local()
+
+
 def _sqlite():
-    os.makedirs(os.path.dirname(SQLITE_PATH), exist_ok=True)
-    conn = sqlite3.connect(SQLITE_PATH, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA busy_timeout = 5000")
-    conn.execute("PRAGMA journal_mode = WAL")
-    return conn
+    if not hasattr(_local, "conn") or _local.conn is None:
+        os.makedirs(os.path.dirname(SQLITE_PATH), exist_ok=True)
+        c = sqlite3.connect(SQLITE_PATH, timeout=15)
+        c.row_factory = sqlite3.Row
+        c.execute("PRAGMA foreign_keys = ON")
+        c.execute("PRAGMA busy_timeout = 10000")
+        c.execute("PRAGMA journal_mode = WAL")
+        _local.conn = c
+    return _local.conn
 
 
 def conn():
@@ -49,9 +54,10 @@ def conn():
             return _conn
         except Exception:
             pass
+    if BACKEND == "sqlite":
+        return _sqlite()
     if _conn is None:
         _conn = _sqlite()
-        BACKEND = "sqlite"
     return _conn
 
 
@@ -62,12 +68,15 @@ def q(sql, args=()):
         if BACKEND == "mysql":
             sql = sql.replace("?", "%s")
         cur = c.cursor()
-        cur.execute(sql, args)
-        rows = cur.fetchall()
-        if BACKEND == "mysql":
-            cols = [d[0] for d in cur.description] if cur.description else []
-            return [dict(zip(cols, r)) for r in rows]
-        return [dict(r) for r in rows]
+        try:
+            cur.execute(sql, args)
+            rows = cur.fetchall()
+            if BACKEND == "mysql":
+                cols = [d[0] for d in cur.description] if cur.description else []
+                return [dict(zip(cols, r)) for r in rows]
+            return [dict(r) for r in rows]
+        finally:
+            cur.close()
 
 
 def x(sql, args=()):
@@ -77,9 +86,12 @@ def x(sql, args=()):
         if BACKEND == "mysql":
             sql = sql.replace("?", "%s")
         cur = c.cursor()
-        cur.execute(sql, args)
-        c.commit()
-        return cur.lastrowid
+        try:
+            cur.execute(sql, args)
+            c.commit()
+            return cur.lastrowid
+        finally:
+            cur.close()
 
 
 def _columns(table):
